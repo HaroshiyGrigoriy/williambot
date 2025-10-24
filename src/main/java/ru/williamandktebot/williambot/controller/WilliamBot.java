@@ -1,5 +1,6 @@
 package ru.williamandktebot.williambot.controller;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient;
@@ -12,6 +13,7 @@ import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
+import ru.williamandktebot.williambot.handlers.BotCommandHandler;
 
 @Component
 public class WilliamBot implements SpringLongPollingBot, LongPollingSingleThreadUpdateConsumer {
@@ -22,6 +24,9 @@ public class WilliamBot implements SpringLongPollingBot, LongPollingSingleThread
     public String getBotToken() {
         return botToken;
     }
+    @Autowired
+    private BotCommandHandler commandHandler;
+
     public WilliamBot(@Value("${telegram.bot.token}") String botToken){
         this.botToken = botToken;
         this.telegramClient = new OkHttpTelegramClient(getBotToken());
@@ -38,10 +43,7 @@ public class WilliamBot implements SpringLongPollingBot, LongPollingSingleThread
         String text = update.getMessage().getText();
         long chatId = update.getMessage().getChatId();
 
-        SendMessage message = SendMessage.builder()
-                .chatId(chatId)
-                .text("You text" + text)
-                .build();
+        SendMessage message = commandHandler.handleCommand(text,chatId);
         try {
             telegramClient.execute(message);
         }catch (TelegramApiException e){
